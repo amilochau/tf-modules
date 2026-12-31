@@ -15,11 +15,24 @@ resource "aws_route53_zone" "route53_zone" {
   force_destroy = var.context.temporary
 }
 
+locals {
+  records = merge({}, [
+    for name, types in var.domain_settings.records : {
+      for type, settings in types : "${name}/${type}" => {
+        name        = name
+        type        = type
+        ttl_seconds = settings.ttl_seconds
+        records     = settings.records
+      }
+    }
+  ]...)
+}
+
 resource "aws_route53_record" "records" {
-  for_each = var.domain_settings.records
+  for_each = local.records
 
   zone_id = aws_route53_zone.route53_zone.zone_id
-  name    = each.key == "@" ? var.domain_settings.domain_name : "${each.key}.${var.domain_settings.domain_name}"
+  name    = each.value.name == "@" ? var.domain_settings.domain_name : "${each.value.name}.${var.domain_settings.domain_name}"
   type    = each.value.type
   ttl     = each.value.ttl_seconds
   records = each.value.records

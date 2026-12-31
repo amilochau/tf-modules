@@ -28,10 +28,9 @@ variable "domain_settings" {
   type = object({
     domain_name        = string
     domain_description = optional(string, null)
-    records = map(object({
-      type        = string
+    records = map(map(object({
       ttl_seconds = number
       records     = list(string)
-    }))
+    })))
   })
 }
